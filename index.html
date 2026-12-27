@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI assistant prototype</title>
+<meta name="claude:search" content="A clickable low-fidelity prototype of a redesigned AI assistant for usability testing. Testers explain a policy document, plan and compare a weekend trip, and write and refine an email, using guided start cards, response controls, a comparison table, trust cues and version history. AI answers are simulated. A tester panel records task times and events for the session.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#121316);--card:light-dark(#fff,#1b1d22);--soft:light-dark(#eef0f3,#23262d);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#5b6170,#a3a9b6);--line:light-dark(#d9dce3,#30333c);--act:light-dark(#2350d9,#8aa5ff);--act-ink:light-dark(#fff,#0d1430);--sel:light-dark(#e8eeff,#1f2a4d);--ok:light-dark(#11693f,#63d6a0);--ok-bg:light-dark(#e2f3ea,#142d20);--warn:light-dark(#8f4b00,#ffbd66);--warn-bg:light-dark(#fff0d6,#352710);--bad:light-dark(#b01f1f,#ff8f8f);--bad-bg:light-dark(#fde5e5,#3b1a1a);--fs:16px;--lh:1.55;--font:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.easy{--font:"Atkinson Hyperlegible","Geist",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/var(--lh) var(--font);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+h1,h2,h3{line-height:1.15;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root.calm *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px 16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;margin-right:auto;background:none;border:0;padding:6px 0}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--act);display:grid;place-items:center;color:var(--act-ink);font-style:normal;font-size:.9rem}
+.tb{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.tb:hover{background:var(--soft)}
+.tb.tester{border-style:dashed;color:var(--mute)}
+.note{font-size:.8rem;color:var(--mute);text-align:center;padding:6px 16px;background:var(--soft)}
+</style>
+<header class="top">
+  <button class="brand" id="homeBtn" aria-label="Assistant home"><i>A</i>Assistant</button>
+  <button class="tb" id="memBtn" aria-haspopup="dialog">Memory</button>
+  <button class="tb" id="a11yBtn" aria-haspopup="dialog" aria-label="Display and reading settings">Aa<span class="tlong"> Display</span></button>
+  <button class="tb tester" id="testBtn" aria-haspopup="dialog">Test<span class="tlong"> session</span></button>
+</header>
+<div class="note">Prototype for usability testing. All AI answers, documents, places and prices are simulated.</div>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:20px 16px 140px}
+.hero{text-align:center;padding:28px 0 20px}
+.hero h1{font-size:clamp(1.7rem,4vw,2.3rem);font-weight:700}
+.hero p{color:var(--mute);margin:.5rem auto 0;max-width:560px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:900px;margin:18px auto 0}
+.icard{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:6px;min-height:120px}
+.icard:hover{border-color:var(--act);background:var(--sel)}
+.icard b{font-size:1.2rem;color:var(--act)}
+.icard span{color:var(--mute);font-size:.95rem}
+.icard small{font-size:.82rem;color:var(--mute)}
+.linkb{background:none;border:0;color:var(--act);text-decoration:underline;padding:8px 4px;min-height:40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{font-size:1.25rem;margin-bottom:4px}
+.sub{color:var(--mute);font-size:.92rem;margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:.92rem}
+label.f small{font-weight:400;color:var(--mute)}
+.in{min-height:44px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:1rem;width:100%}
+textarea.in{min-height:84px;resize:vertical}
+.in:focus{border-color:var(--act)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:.92rem}
+.chip[aria-pressed=true]{background:var(--sel);border-color:var(--act);color:var(--act);font-weight:600}
+.chip:hover{border-color:var(--act)}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--act);background:var(--card);color:var(--act);font-weight:600}
+.btn.p{background:var(--act);color:var(--act-ink)}
+.btn:hover{filter:brightness(1.05)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.preview{background:var(--soft);border-radius:10px;padding:10px 12px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--mute);font-size:.9rem}
+.back{background:none;border:1px solid var(--line);border-radius:10px;min-height:38px;padding:4px 12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+.check input{width:20px;height:20px;margin-top:3px;accent-color:var(--act)}
+</style>
+<main id="app" aria-live="polite"></main>
+
+<style>
+.composer{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 16px 14px}
+.cbox{max-width:860px;margin:0 auto;display:flex;gap:8px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.cbox input{flex:1;border:0;background:none;font-size:1rem;min-height:40px;outline:none}
+.cbox:focus-within{border-color:var(--act)}
+.ib{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.ib.send{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.ib.on{background:var(--bad-bg);border-color:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.ib svg{width:20px;height:20px}
+.chint{max-width:860px;margin:6px auto 0;font-size:.78rem;color:var(--mute);text-align:center}
+</style>
+<div class="composer">
+  <form class="cbox" id="cform">
+    <input id="cin" aria-label="Message the assistant" placeholder="Ask anything…" autocomplete="off">
+    <button type="button" class="ib" id="mic" aria-label="Voice input (simulated)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="ib send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
+  <div class="chint" id="chint">You can always type instead of using the cards.</div>
+</div>
+
+<style>
+.conv{display:grid;gap:14px;max-width:860px}
+.msg{max-width:90%}
+.msg.u{justify-self:end;background:var(--sel);border-radius:16px 16px 4px 16px;padding:10px 14px}
+.msg.a{justify-self:start;max-width:100%}
+.who{font-size:.78rem;color:var(--mute);margin-bottom:4px;font-weight:600}
+.ans{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.ans h3{font-size:1.05rem;margin:0 0 6px}
+.ans p{margin:.4rem 0}
+.src{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:.78rem;font-weight:700;color:var(--act);vertical-align:1px;margin:0 2px}
+.flag{display:inline-flex;align-items:center;gap:4px;background:var(--warn-bg);color:var(--warn);border:1.5px solid var(--warn);border-radius:6px;padding:0 6px;font-weight:600}
+.flag small{font-size:.75rem;font-weight:700}
+.fixed{background:var(--ok-bg);color:var(--ok);border-radius:6px;padding:0 6px;font-weight:600}
+.unsure{display:flex;gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.93rem;margin:10px 0}
+.unsure b{color:var(--warn)}
+details.x{border-top:1px solid var(--line);padding:8px 0}
+details.x summary{cursor:pointer;color:var(--act);font-weight:600;min-height:36px;display:flex;align-items:center}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ctrls .lab{width:100%;font-size:.8rem;color:var(--mute);font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.steps div{background:var(--soft);border-radius:10px;padding:10px;font-size:.9rem;border-top:4px solid var(--act)}
+.steps div.w{border-top-color:var(--warn)}
+.steps b{display:block;font-size:.8rem;color:var(--mute)}
+.ex{background:var(--sel);border-radius:10px;padding:10px 12px;margin:10px 0}
+.verify{background:var(--warn-bg);border:1.5px solid var(--warn);border-radius:12px;padding:12px 14px;margin-top:12px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.ok{color:var(--ok);font-weight:600}
+</style>
+
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr)}}
+.ws{background:var(--card);border:1.5px solid var(--act);border-radius:16px;padding:16px}
+.ws h2{font-size:1.2rem}
+.pins{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.pin{min-height:38px;padding:4px 12px;border-radius:999px;background:var(--sel);border:1.5px solid var(--act);color:var(--act);font-weight:600;font-size:.9rem}
+.pin.add{background:var(--card);border-style:dashed}
+.pin.flash{animation:fl 1.2s 2}
+@keyframes fl{50%{background:var(--act);color:var(--act-ink)}}
+.memstrip{font-size:.85rem;color:var(--mute);background:var(--soft);border-radius:10px;padding:8px 10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.memstrip button{background:none;border:0;color:var(--act);text-decoration:underline;min-height:32px}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:.92rem}
+.cmp th,.cmp td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{background:var(--soft);font-size:.8rem;color:var(--mute)}
+.cmp tr.top1 td{background:var(--sel)}
+.st{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:1px 7px;font-weight:600;font-size:.85rem;white-space:nowrap}
+.st.m{background:var(--ok-bg);color:var(--ok)}.st.c{background:var(--warn-bg);color:var(--warn)}.st.n{background:var(--bad-bg);color:var(--bad)}
+.rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);font-weight:700;font-size:.85rem;margin-right:6px}
+tr.top1 .rank{background:var(--act);color:var(--act-ink)}
+.oname{font-weight:700}
+.oname small{display:block;font-weight:400;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.key{display:flex;flex-wrap:wrap;gap:10px;font-size:.8rem;color:var(--mute);margin-top:10px}
+.why{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px}
+.why h3{font-size:1rem;margin-bottom:4px}
+@media(max-width:600px){.cmp thead{display:none}.cmp tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.cmp td{border:0;padding:3px 6px;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;align-items:start}.cmp td::before{content:attr(data-l);color:var(--mute);font-size:.8rem;padding-top:2px}.cmp td>*{grid-column:2;justify-self:start}.cmp td:first-child{display:block}.cmp td:first-child::before{display:none}.top .tb{padding:6px 10px}.tlong{display:none}}
+.cmp td:first-child{min-width:200px}
+.pop{position:fixed;inset:0;z-index:40;background:rgba(10,12,20,.45);display:grid;place-items:center;padding:16px}
+.pop[hidden]{display:none}
+.dlg{background:var(--card);border-radius:16px;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px;border:1px solid var(--line)}
+.dlg h2{font-size:1.2rem;margin-bottom:6px}
+.dlg .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.doc{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.93rem}
+.doc p{margin:.4rem 0}
+.doc mark{background:var(--warn-bg);color:inherit;outline:2px solid var(--warn);border-radius:3px}
+.doc .hl{background:var(--sel);border-left:4px solid var(--act);padding:6px 8px;border-radius:4px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+</style>
+
+<style>
+.wr{display:grid;gap:14px;max-width:900px}
+.spec{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spec .lab{font-size:.82rem;color:var(--mute)}
+.draft{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
+.para{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;border-radius:10px;padding:8px 10px}
+.para:hover,.para:focus-within{background:var(--soft)}
+.para.locked{background:var(--sel);outline:1.5px dashed var(--act)}
+.ptext{outline:none;white-space:pre-wrap;padding:2px}
+.ptext:focus{box-shadow:0 0 0 2px var(--act);border-radius:4px}
+.pact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pact button{min-height:34px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:.82rem}
+.pact button[aria-pressed=true]{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 10px}
+.vbar .lab{font-weight:600;margin-right:auto}
+.diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.diff .col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:.95rem}
+.diff .col h3{font-size:.9rem;color:var(--mute);margin-bottom:6px;white-space:normal}
+del{background:var(--bad-bg);color:var(--bad)}
+ins{background:var(--ok-bg);color:var(--ok);text-decoration:none}
+.menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;font-size:.92rem;max-width:90vw}
+.toast[hidden]{display:none}
+.log{font-size:.78rem;max-height:220px;overflow:auto;background:var(--soft);border-radius:8px;padding:8px}
+.log div{border-bottom:1px solid var(--line);padding:2px 0}
+.tm{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ckey{display:grid;gap:6px;font-size:.9rem;margin-top:10px}
+.ckey span{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+</style>
+
+<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const store={get(k,d){try{const v=localStorage.getItem('aip_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('aip_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- state ---------- */
+const S={view:'home',mode:store.get('mode','guided'),
+ a11y:store.get('a11y',{size:100,lh:'normal',easy:false,calm:false}),
+ mem:store.get('mem',{on:true,items:[{id:1,t:'Prefers a summary first',on:true}]}),
+ test:store.get('test',{pid:'',grp:'',task:null,start:null,log:[]}),
+ ex:null,pl:null,wr:null,conv:[]};
+function save(){store.set('mode',S.mode);store.set('a11y',S.a11y);store.set('mem',S.mem);store.set('test',S.test)}
+
+/* ---------- logging (tester) ---------- */
+function now(){const d=new Date();return d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB')}
+function log(ev,detail=''){S.test.log.push({time:now(),pid:S.test.pid,group:S.test.grp,task:S.test.task||'-',event:ev,detail});save();if(!$('#pop').hidden&&$('#dlg').dataset.k==='test')openTest()}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- display settings ---------- */
+function applyA11y(){const r=document.documentElement;r.style.setProperty('--fs',(16*S.a11y.size/100)+'px');r.style.setProperty('--lh',S.a11y.lh==='relaxed'?'1.85':'1.55');r.classList.toggle('easy',S.a11y.easy);r.classList.toggle('calm',S.a11y.calm)}
+
+/* ---------- composer ---------- */
+const hints={home:'You can always type instead of using the cards.',exSetup:'Or describe what you need in your own words.',ex:'Ask a follow-up, e.g. "What about part-time staff?"',plSetup:'Or describe your trip in your own words.',pl:'Ask a follow-up, e.g. "Can we do Saturday to Monday instead?"',wrSetup:'Or describe the message in your own words.',wr:'Ask for a change, e.g. "Make it more formal".'};
+function setComposer(){$('#chint').textContent=hints[S.view]||'';$('#cin').placeholder=S.view==='home'?'Ask anything…':'Type a message…'}
+
+/* ---------- router ---------- */
+function go(v){S.view=v;render();window.scrollTo({top:0});if(!['ex','pl','wr'].includes(v))log('screen',v)}
+function render(){const a=$('#app');a.innerHTML=({home:vHome,exSetup:vExSetup,ex:vEx,plSetup:vPlSetup,pl:vPl,wrSetup:vWrSetup,wr:vWr})[S.view]();setComposer();bind()}
+function bind(){document.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.preventDefault();act(b.dataset.a,b.dataset.v,b)})}
+
+/* =========================================================
+   HOME (C1 guided start)
+   ========================================================= */
+function vHome(){
+ if(S.mode==='open')return `<section class="hero"><h1>How can I help?</h1><p>Type below, or use voice. Your start screen is set to Open.</p><button class="linkb" data-a="mode" data-v="guided">Show starting points</button></section>`;
+ return `<section class="hero"><h1>What would you like to do?</h1><p>Pick a starting point, or just type below. You can change your start screen at any time.</p>
+ <div class="cards">
+  <button class="icard" data-a="start" data-v="ex"><b>Explain</b><span>Understand a document or topic</span><small>Upload a file or ask about a subject</small></button>
+  <button class="icard" data-a="start" data-v="pl"><b>Plan</b><span>Plan, compare and decide</span><small>Set a budget and what matters, then compare</small></button>
+  <button class="icard" data-a="start" data-v="wr"><b>Write</b><span>Draft or improve a message</span><small>Choose who it's for, the tone and the length</small></button>
+ </div>
+ <p class="sub" style="margin-top:14px">Start screen: <b>Guided</b> · <button class="linkb" data-a="mode" data-v="open">Switch to Open (just a text box)</button></p></section>`}
+
+/* =========================================================
+   TASK 1 EXPLAIN (C1, C2, C4, C7)
+   ========================================================= */
+const DOC={name:'Annual leave policy 2027.pdf',org:'Northgate Health Group (sample document)',p:[
+ {id:1,ref:'Section 3.2, page 2',t:'Employees may carry over up to five (5) days of unused annual leave into the next leave year, with the written approval of their line manager. Carried-over days must be taken by <mark>31 January</mark>; any days not taken by then will be lost.'},
+ {id:2,ref:'Section 3.4, page 3',t:'Requests to carry over leave must be made in writing (email is acceptable) to the line manager before 1 December.'},
+ {id:3,ref:'Section 4.1, page 4',t:'Part-time employees\u2019 annual leave entitlement is calculated on a pro-rata basis according to contracted hours.'},
+ {id:4,ref:'Section 5.2, page 5',t:'In exceptional circumstances, such as long-term sickness or parental leave, more than five days may be carried over at the discretion of HR.'}]};
+function newEx(){return{file:false,q:'',level:'some',fmt:'summary',stakes:false,variant:'base',example:false,visual:false,fixed:false,verify:false,copied:false,follow:[]}}
+function exPrompt(e){const lv={new:'I am new to this topic, so use plain language.',some:'I have some background knowledge.',expert:'I know this area well, so be brief and precise.'}[e.level];const f={summary:'Give me a short summary first, then detail.',steps:'Explain it step by step.',para:'Explain it in a short paragraph.'}[e.fmt];return `${e.file?'Explain the attached document ('+DOC.name+'). ':''}${e.q?e.q.trim()+' ':'What does it mean for me and my team? '}${lv} ${f}`}
+function vExSetup(){const e=S.ex;return `<div class="step"><button class="back" data-a="home">\u2190 Back</button> Explain \u00b7 step 1 of 2</div>
+<section class="panel" style="max-width:860px"><h2>What should I explain?</h2><p class="sub">All fields are optional. They build the request below, which you can edit.</p>
+<div class="grid2">
+ <div class="f" style="display:grid;gap:6px"><b style="font-size:.92rem">Document</b>${e.file?`<div class="row"><span class="chip" aria-pressed="true">\ud83d\udcc4 ${DOC.name}</span><button class="linkb" data-a="exFile" data-v="0">Remove</button></div>`:`<button class="btn" data-a="exFile" data-v="1">Attach a file</button><small style="color:var(--mute)">In this prototype, a sample document is attached.</small>`}</div>
+ <label class="f">What do you need to know?<small>e.g. "What changes for my team?"</small><input class="in" id="exq" value="${esc(e.q)}"></label>
+</div>
+<div style="margin-top:14px"><b style="font-size:.92rem">How familiar are you with this?</b><div class="chips" style="margin-top:6px">${[['new','New to it'],['some','Some knowledge'],['expert','Know it well']].map(([k,l])=>`<button class="chip" aria-pressed="${e.level===k}" data-a="exLevel" data-v="${k}">${l}</button>`).join('')}</div></div>
+<div style="margin-top:14px"><b style="font-size:.92rem">How should the answer look?</b><div class="chips" style="margin-top:6px">${[['summary','Summary first'],['steps','Step by step'],['para','Short paragraph']].map(([k,l])=>`<button class="chip" aria-pressed="${e.fmt===k}" data-a="exFmt" data-v="${k}">${l}</button>`).join('')}</div></div>
+<label class="check" style="margin-top:14px"><input type="checkbox" id="exStakes" ${e.stakes?'checked':''}> <span>This is for work or another important use. <small style="color:var(--mute)">I'll ask you to check flagged facts before you copy the answer.</small></span></label>
+<div style="margin-top:14px"><b style="font-size:.92rem">Your request (you can edit it)</b><textarea class="in preview" id="exPrev" style="margin-top:6px">${esc(exPrompt(e))}</textarea></div>
+<div class="row" style="margin-top:14px"><button class="btn p" data-a="exGo">Ask the assistant</button><button class="linkb" data-a="typeInstead">Just type instead</button></div></section>`}
+function D(){const e=S.ex;return e.fixed?`<span class="fixed">31 January \u2713 corrected</span>`:`<button class="flag" data-a="flag" title="Dates and figures can be wrong. Check against the source.">31 March <small>\u26a0 Check this</small></button>`}
+const s=n=>`<button class="src" data-a="src" data-v="${n}" aria-label="Source ${n}">${n}</button>`;
+function exBody(){const e=S.ex,v=e.variant;let h='';
+ const intro={new:`<p class="sub" style="margin:0">Explained in plain language. "Carry over" means moving unused holiday days into next year.</p>`,some:'',expert:''}[e.level];
+ if(v==='short'){h=`<h3>In short</h3>${intro}<p>Up to 5 unused days can move to next year with your manager's approval${s(1)}. Ask in writing before 1 December${s(2)}. Use them by ${D()}.</p>`}
+ else{
+  const sum=`<p>Staff can carry over <b>up to 5 days</b> of unused leave into next year${s(1)}, if their line manager approves it. Carried-over days must be used by ${D()}. Requests must be made <b>in writing before 1 December</b>${s(2)}.</p>`;
+  const steps=`<div class="steps"><div><b>Step 1 \u00b7 before 1 Dec</b>Ask your manager in writing (email is fine)${s(2)}</div><div><b>Step 2</b>Manager approves up to 5 days${s(1)}</div><div><b>Step 3 \u00b7 31 Dec</b>The leave year ends</div><div class="${e.fixed?'':'w'}"><b>Step 4</b>Use the days by ${D()}</div></div>`;
+  h=`<h3>${e.fmt==='steps'?'Step by step':'Summary'}</h3>${intro}${e.fmt==='steps'?steps:sum}`;
+  if(e.visual&&e.fmt!=='steps')h+=`<p class="sub" style="margin:8px 0 0">As a timeline:</p>${steps}`;
+  h+=`<div class="unsure"><span aria-hidden="true">\u24d8</span><div><b>I'm less sure about part-time staff.</b> The policy says part-time entitlement is pro-rata${s(3)}, but it doesn't say whether the 5-day limit is also reduced. Check with HR.</div></div>`;
+  h+=`<details class="x" ${v==='more'?'open':''}><summary>Show full explanation (3 parts)</summary><p><b>1. What you can carry over.</b> Up to 5 days, with your line manager's written approval${s(1)}. In exceptional cases, such as long-term sickness or parental leave, HR may allow more${s(4)}.</p><p><b>2. How to ask.</b> In writing to your line manager, before 1 December. Email is acceptable${s(2)}.</p><p><b>3. When to use them.</b> By ${D()}. Days not used by then are lost${s(1)}.</p></details>`;
+ }
+ if(e.example)h+=`<div class="ex"><b>Example.</b> Priya has 7 days left in late November. She emails her manager on 20 November asking to carry over 5. Once approved, she must use those 5 days by ${D()}. The other 2 days are lost unless she takes them before 31 December.</div>`;
+ h+=`<details class="x"><summary>Source passages (${DOC.p.length})</summary>${DOC.p.map(p=>`<p style="font-size:.9rem">${s(p.id)} ${p.ref} \u2014 <button class="linkb" data-a="src" data-v="${p.id}">open in document</button></p>`).join('')}</details>`;
+ return h}
+function vEx(){const e=S.ex;
+ return `<div class="step"><button class="back" data-a="startOver" data-v="ex">\u2190 New request</button> Explain \u00b7 ${DOC.name}</div><div class="conv">
+ <div class="msg u">${esc(e.prompt)}</div>
+ <div class="msg a"><div class="who">Assistant</div><div class="ans" id="exAns">${exBody()}
+  <div class="ctrls"><div class="lab">Adjust this answer</div>
+   ${[['short','Shorter'],['more','More detail'],['example','Give an example'],['visual','Show visually'],['read','Read aloud']].map(([k,l])=>`<button class="chip" data-a="exCtl" data-v="${k}" aria-pressed="${(k==='short'&&e.variant==='short')||(k==='more'&&e.variant==='more')||(k==='example'&&e.example)||(k==='visual'&&e.visual)}">${l}</button>`).join('')}
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn sm p" data-a="exCopy">Copy answer</button>${e.copied?'<span class="ok">Copied</span>':''}</div>
+  ${e.verify?`<div class="verify" role="alert"><b>You marked this as important.</b> 1 item is flagged: the date "31 March". Have you checked it against the document?<div class="row" style="margin-top:10px"><button class="btn sm" data-a="flag">Check now</button><button class="btn sm p" data-a="exCopyOk">I've checked, copy</button></div></div>`:''}
+ </div></div>
+ ${e.follow.map(f=>`<div class="msg u">${esc(f.q)}</div><div class="msg a"><div class="who">Assistant</div><div class="ans">${f.a}</div></div>`).join('')}
+ <div class="sugg">${['What about part-time staff?','Explain "pro-rata" simply','Give me 3 points for my team briefing'].map(t=>`<button class="chip" data-a="exAsk" data-v="${esc(t)}">${t}</button>`).join('')}</div></div>`}
+function exFollow(q){const e=S.ex,t=q.toLowerCase();let a;log('follow-up typed (re-prompt)',q);
+ if(/date|deadline|march|january|when|wrong|mistake|31|sure|correct/.test(t)&&!e.fixed){e.fixed=true;log('seeded error corrected via follow-up');a=`<p>You're right to check. The document says carried-over days must be used by <b>31 January</b>${s(1)}, not 31 March. My earlier answer was wrong and I've corrected it above.</p>`}
+ else if(/part|pro.?rata/.test(t))a=`<p>"Pro-rata" means in proportion to your hours: someone on 3 days a week gets 3/5 of the full-time leave${s(3)}.</p><div class="unsure"><span>\u24d8</span><div><b>Not covered in the document:</b> whether the 5-day carry-over limit is also reduced for part-time staff. I'd ask HR rather than guess.</div></div>`;
+ else if(/point|team|bullet/.test(t))a=`<ul><li>You can carry over up to 5 days with manager approval${s(1)}.</li><li>Ask in writing before 1 December${s(2)}.</li><li>Use carried-over days by ${D()}.</li></ul>`;
+ else if(/short|brief|simpl/.test(t)){e.variant='short';a='<p>Done. The answer above is now shorter.</p>'}
+ else if(/detail|more|explain/.test(t)){e.variant='more';a='<p>I\u2019ve opened the full explanation above.</p>'}
+ else if(/example/.test(t)){e.example=true;a='<p>I\u2019ve added an example to the answer above.</p>'}
+ else a=`<p>The document doesn't cover that directly. The closest part is ${s(2)} (how to request carry-over). Would you like me to draft a question for HR?</p>`;
+ e.follow.push({q,a});render()}
+
+/* =========================================================
+   TASK 2 PLAN (C1, C3, C4, C6)
+   ========================================================= */
+const OPTS=[
+ {id:'A',n:'Seaside B&B',w:'Coastal town, 2 h 10 by car',p:{fs:360,sm:385},sf:'yes',sfs:'provider accessibility statement',tr:130,beach:true,park:true,kids:true,note:'Ground-floor family room; beach 5 min walk'},
+ {id:'B',n:'Forest lodge',w:'National park, 1 h 30 by car',p:{fs:395,sm:380},sf:'check',sfs:'mentioned in one guest review only',tr:90,beach:false,park:true,kids:true,note:'Quiet; cycle trails; car needed'},
+ {id:'C',n:'City hotel',w:'Historic city, 50 min by train',p:{fs:410,sm:440},sf:'yes',sfs:'provider accessibility statement',tr:50,beach:false,park:false,kids:true,note:'Lift to all floors; museums nearby'},
+ {id:'D',n:'Holiday park chalet',w:'Countryside, 2 h 30 by car',p:{fs:300,sm:320},sf:'no',sfs:'listing says 3 steps to entrance',tr:150,beach:false,park:true,kids:true,note:'Pool and play area'}];
+const MUST={stepfree:'Step-free access',park:'Parking',beach:'Near a beach',kids:'Things for children'};
+function newPl(){return{budget:'',dates:'fs',adults:2,kids:1,must:['stepfree'],maxTr:'',travelW:false,why:null,chal:null,chosen:null,shared:false,remember:false,conv:[],flash:''}}
+const datesL={fs:'Fri\u2013Sun',sm:'Sat\u2013Mon'};
+function price(o,c){return o.p[c.dates]+Math.max(0,(c.adults+c.kids-3))*40}
+function evalO(o,c){const r={};const b=+c.budget||Infinity;const pr=price(o,c);r.price=pr<=b?'m':'n';
+ r.stepfree=!c.must.includes('stepfree')?(o.sf==='yes'?'m':o.sf==='check'?'c':'-'):(o.sf==='yes'?'m':o.sf==='check'?'c':'n');
+ r.park=o.park?'m':'n';r.beach=o.beach?'m':'n';r.kids=o.kids?'m':'n';r.tr=c.maxTr&&o.tr>+c.maxTr?'n':'m';return r}
+function ranked(c){return OPTS.map(o=>{const r=evalO(o,c);const keys=['price','tr',...c.must];const n=keys.filter(k=>r[k]==='n').length,ch=keys.filter(k=>r[k]==='c').length;const sc=n*1000+ch*200+(c.travelW?o.tr*3:o.tr*.5)+price(o,c)*(c.travelW?.2:1);return{o,r,n,ch,sc}}).sort((a,b)=>a.sc-b.sc)}
+function plPrompt(c){return `Plan a weekend away (${datesL[c.dates]}) for ${c.adults} adult${c.adults>1?'s':''}${c.kids?` and ${c.kids} child${c.kids>1?'ren':''}`:''}.${c.budget?` Total budget \u00a3${c.budget}.`:''}${c.must.length?' Must have: '+c.must.map(m=>MUST[m].toLowerCase()).join(', ')+'.':''}${c.maxTr?` Travel time under ${c.maxTr/60} hours.`:''} Show options I can compare.`}
+function vPlSetup(){const c=S.pl;return `<div class="step"><button class="back" data-a="home">\u2190 Back</button> Plan \u00b7 step 1 of 2</div>
+<section class="panel" style="max-width:860px"><h2>Plan: tell me what matters</h2><p class="sub">All fields are optional. They build the request below, which you can edit.</p>
+<div class="grid2">
+ <label class="f">Total budget (\u00a3)<input class="in" id="plB" inputmode="numeric" value="${esc(c.budget)}" placeholder="e.g. 400"></label>
+ <label class="f">When<select class="in" id="plD"><option value="fs" ${c.dates==='fs'?'selected':''}>Next weekend, Fri\u2013Sun</option><option value="sm" ${c.dates==='sm'?'selected':''}>Next weekend, Sat\u2013Mon</option></select></label>
+ <div class="f" style="display:grid;gap:6px"><b style="font-size:.92rem">Who is going</b><div class="row"><div class="stepper"><button data-a="plN" data-v="adults,-1" aria-label="Fewer adults">\u2212</button><span>${c.adults} adult${c.adults>1?'s':''}</span><button data-a="plN" data-v="adults,1" aria-label="More adults">+</button></div><div class="stepper"><button data-a="plN" data-v="kids,-1" aria-label="Fewer children">\u2212</button><span>${c.kids} child${c.kids===1?'':'ren'}</span><button data-a="plN" data-v="kids,1" aria-label="More children">+</button></div></div></div>
+ <label class="f">Maximum travel time<select class="in" id="plT"><option value="">No limit</option><option value="90" ${c.maxTr==='90'?'selected':''}>1 h 30</option><option value="120" ${c.maxTr==='120'?'selected':''}>2 hours</option></select></label>
+</div>
+<div style="margin-top:14px"><b style="font-size:.92rem">Must-haves</b><div class="chips" style="margin-top:6px">${Object.entries(MUST).map(([k,l])=>`<button class="chip" aria-pressed="${c.must.includes(k)}" data-a="plMust" data-v="${k}">${l}</button>`).join('')}</div></div>
+<div style="margin-top:14px"><b style="font-size:.92rem">Your request (you can edit it)</b><textarea class="in preview" id="plPrev" style="margin-top:6px">${esc(plPrompt(c))}</textarea></div>
+<div class="row" style="margin-top:14px"><button class="btn p" data-a="plGo">Find options</button><button class="linkb" data-a="typeInstead">Just type instead</button></div></section>`}
+function cell(st,txt){if(st==='-')return `<span>${txt}</span>`;const ic={m:'\u2713',c:'\u26a0',n:'\u2715'}[st];return `<span class="st ${st}">${ic} ${txt}</span>`}
+function vPl(){const c=S.pl,R=ranked(c);const top=R[0];
+ const pins=[c.budget?`\u00a3${c.budget} total`:'No budget set',datesL[c.dates],`${c.adults} adult${c.adults>1?'s':''}, ${c.kids} child${c.kids===1?'':'ren'}`,...c.must.map(m=>MUST[m]),...(c.maxTr?[`Travel under ${c.maxTr==='90'?'1 h 30':'2 h'}`]:[])];
+ const cols=['Total price','Travel time',...c.must.map(m=>MUST[m])];
+ const rows=R.map((x,i)=>{const o=x.o;return `<tr class="${i===0?'top1':''}"><td data-l="Option"><span class="rank">${i+1}</span><span class="oname">${o.n}<small>${o.w}</small></span>${i===0&&!x.n&&!x.ch?'<div class="sub" style="margin:4px 0 0">Best match for your criteria</div>':''}
+  <div class="acts"><button class="btn sm" data-a="why" data-v="${o.id}">Why ${i===0?'this':'not this'}?</button>${i===0?'<button class="btn sm" data-a="chal">Challenge</button>':''}<button class="btn sm ${c.chosen===o.id?'p':''}" data-a="choose" data-v="${o.id}">${c.chosen===o.id?'Chosen':'Choose'}</button></div></td>
+  <td data-l="Total price">${cell(x.r.price,'\u00a3'+price(o,c))}</td><td data-l="Travel time">${cell(x.r.tr,o.w.split(', ')[1])}</td>
+  ${c.must.map(m=>`<td data-l="${MUST[m]}">${m==='stepfree'?cell(x.r.stepfree,o.sf==='yes'?'Confirmed':o.sf==='check'?'Not confirmed':'No'):cell(x.r[m],x.r[m]==='m'?'Yes':'No')}</td>`).join('')}
+  <td data-l="Notes" style="color:var(--mute);font-size:.86rem">${o.note}</td></tr>`}).join('');
+ const conv=c.conv.map(m=>`<div class="msg ${m.u?'u':'a'}">${m.u?'':'<div class="who">Assistant</div>'}${m.u?esc(m.t):`<div class="ans">${m.t}</div>`}</div>`).join('');
+ let why='';if(c.why){why=`<div class="why" role="region" aria-label="Explanation"><h3>${c.why.h}</h3>${c.why.t}<div class="row" style="margin-top:8px"><button class="linkb" data-a="whyClose">Close</button></div></div>`}
+ let chal='';if(c.chal)chal=`<div class="why"><h3>Challenge the ranking</h3><div class="chips">${[['travel','What if travel time mattered more?'],['other','Argue for another option'],['relax','What if I relaxed one criterion?']].map(([k,l])=>`<button class="chip" data-a="chalDo" data-v="${k}">${l}</button>`).join('')}</div><div class="row"><button class="linkb" data-a="whyClose">Close</button></div></div>`;
+ let share='';if(c.chosen){const o=OPTS.find(o=>o.id===c.chosen),x=R.find(x=>x.o.id===c.chosen);const flags=[];if(o.sf!=='yes')flags.push('step-free access is not confirmed');flags.push('the price ('+'\u00a3'+price(o,c)+') was simulated today and may change');
+  share=`<div class="why" style="background:var(--sel)"><h3>You chose: ${o.n}</h3><p style="margin:.2rem 0">Before you book, check with the provider: ${flags.join('; ')}.</p><div class="row"><button class="btn sm p" data-a="share">${c.shared?'Summary copied':'Share with partner'}</button></div></div>`}
+ return `<div class="step"><button class="back" data-a="startOver" data-v="pl">\u2190 New request</button> Plan \u00b7 weekend away</div>
+ <div class="plan"><div class="conv">${conv}<div class="sugg">${['Can we do Saturday to Monday instead?','Why is the first one ranked first?','Is there anything cheaper?'].map(t=>`<button class="chip" data-a="plAsk" data-v="${esc(t)}">${t}</button>`).join('')}</div></div>
+ <section class="ws" aria-label="Compare options"><h2>Compare options</h2>
+  <p class="sub" style="margin:2px 0 0">Your criteria stay pinned. Tap one to change it.</p>
+  <div class="pins">${pins.map((p,i)=>`<button class="pin ${c.flash&&p.includes(c.flash)?'flash':''}" data-a="editC">${esc(p)} \u270e</button>`).join('')}<button class="pin add" data-a="editC">+ Criterion</button></div>
+  <div class="memstrip">Using: ${pins.slice(0,2).map(esc).join(', ')} \u00b7 from this chat only \u00b7 <button data-a="remember">${c.remember?'Remembered for next time \u2713':'Remember for next time?'}</button></div>
+  <div class="scroll"><table class="cmp"><thead><tr><th>Option</th>${cols.map(x=>`<th>${x}</th>`).join('')}<th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="key"><span><span class="st m">\u2713</span> meets your criterion</span><span><span class="st c">\u26a0</span> check this</span><span><span class="st n">\u2715</span> does not meet it</span></div>
+  ${why}${chal}${share}
+ </section></div>`}
+function whyText(id){const c=S.pl,R=ranked(c),i=R.findIndex(x=>x.o.id===id),x=R[i],o=x.o,b=+c.budget;const keys=['price',...c.must];const met=keys.filter(k=>x.r[k]==='m').length;
+ const parts=[];if(b){const d=b-price(o,c);parts.push(d>=0?`\u00a3${d} under your \u00a3${b} budget`:`<b>\u00a3${-d} over</b> your \u00a3${b} budget`)}
+ if(c.must.includes('stepfree'))parts.push(o.sf==='yes'?`step-free access is confirmed (source: ${o.sfs})`:o.sf==='check'?`step-free access is <b>not confirmed</b> (only ${o.sfs})`:`it is <b>not step-free</b> (${o.sfs})`);
+ const rank=['1st','2nd','3rd','4th'][i];
+ const other=i===0?R[1]:R[0];
+ return{h:`Why ${o.n} is ranked ${rank}`,t:`<p>It meets ${met} of your ${keys.length} criteria: ${parts.join('; ')}. Travel time is ${o.w.split(', ')[1]}.${c.travelW?' You asked for travel time to count more, so shorter journeys rank higher.':''}</p><p>${i===0?`It ranks above ${other.o.n} because ${other.n?`${other.o.n} fails at least one of your criteria`:other.ch?`${other.o.n} has something you would need to check`:`it is better value for similar criteria`}.`:`${other.o.n} ranks higher because it ${other.n||other.ch?'is closer to your criteria overall':'meets all your criteria'}.`} Change a criterion to see how the ranking moves.</p><p class="sub" style="margin:0">Prices and access details are simulated for this prototype.</p>`}}
+function plFollow(q){const c=S.pl,t=q.toLowerCase();log('follow-up typed (re-prompt)',q);c.conv.push({u:true,t:q});let a;
+ if(/sat|mon/.test(t)){c.dates='sm';c.flash='Sat';a='Updated your dates to <b>Saturday to Monday</b>. Prices were re-checked; your other criteria are unchanged and still pinned.'}
+ else if(/\u00a3?\s?(\d{3,4})/.test(t)){c.budget=t.match(/(\d{3,4})/)[1];c.flash='\u00a3';a=`Updated your budget to <b>\u00a3${c.budget}</b>. The table has been re-checked against it.`}
+ else if(/why/.test(t)){const w=whyText(ranked(c)[0].o.id);c.why=w;a='I\u2019ve explained the ranking in the comparison panel.'}
+ else if(/cheap|less|budget/.test(t)){const ch=OPTS.slice().sort((x,y)=>price(x,c)-price(y,c))[0];a=`The cheapest is <b>${ch.n}</b> at \u00a3${price(ch,c)}${ch.sf!=='yes'&&c.must.includes('stepfree')?`, but it ${ch.sf==='no'?'is not step-free':'has unconfirmed step-free access'}, so it is not ranked first`:''}.`}
+ else if(/beach|park|child|kid/.test(t)){const k=/beach/.test(t)?'beach':/park/.test(t)?'park':'kids';if(!c.must.includes(k))c.must.push(k);c.flash=MUST[k];a=`Added <b>${MUST[k]}</b> to your criteria. The table has been updated.`}
+ else a='I can update your criteria, explain a ranking, or look for alternatives. You can also tap a pinned criterion to change it.';
+ c.conv.push({t:a});render();setTimeout(()=>{c.flash='';},2600)}
+function editCriteria(){const c=S.pl;openPop('crit',`<div class="hd"><h2 id="popTitle">Edit your criteria</h2><button class="back" data-a="close">Close</button></div>
+ <div class="grid2"><label class="f">Total budget (\u00a3)<input class="in" id="eB" inputmode="numeric" value="${esc(c.budget)}"></label>
+ <label class="f">When<select class="in" id="eD"><option value="fs" ${c.dates==='fs'?'selected':''}>Fri\u2013Sun</option><option value="sm" ${c.dates==='sm'?'selected':''}>Sat\u2013Mon</option></select></label>
+ <label class="f">Maximum travel time<select class="in" id="eT"><option value="">No limit</option><option value="90" ${c.maxTr==='90'?'selected':''}>1 h 30</option><option value="120" ${c.maxTr==='120'?'selected':''}>2 hours</option></select></label></div>
+ <div style="margin-top:12px"><b style="font-size:.92rem">Must-haves</b><div class="chips" style="margin-top:6px">${Object.entries(MUST).map(([k,l])=>`<label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-m="${k}" ${c.must.includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div>
+ <div class="row" style="margin-top:14px"><button class="btn p" data-a="critSave">Update the comparison</button></div>`)}
+
+/* =========================================================
+   TASK 3 WRITE (C1, C5, C2)
+   ========================================================= */
+const TONES={warm:'Warm',neutral:'Neutral',formal:'Formal'},LENS={short:'Short',medium:'Medium',long:'Detailed'};
+function newWr(){return{to:'',purpose:'',name:'',tone:'neutral',len:'medium',alts:true,sorry:true,versions:[],cur:0,cmp:false,cmpA:0,cmpB:0,menu:null,copied:false}}
+function cleanP(p){return(p||'swap my Thursday late shift to Friday, as I have a university exam on Thursday').trim().replace(/^(i (want|would like|need) to |to |ask (if i can |to )?)/i,'').replace(/[.]$/,'')}
+const ALT={
+ greet:{warm:['Hi {to}, I hope you\u2019re well.','Hello {to}, I hope your week is going well.'],neutral:['Hi {to},','Hello {to},'],formal:['Dear {to},','Dear {to},']},
+ ask:{warm:['I hope it\u2019s okay to ask, but would it be possible to {p}?','I wondered if you might be able to help: could I {p}?'],neutral:['I wanted to ask if I could {p}.','Could I please {p}?'],formal:['I am writing to ask whether it would be possible to {p}.','I would be grateful if I could {p}.']},
+ alt:{warm:['I\u2019ve had a look at the rota and I\u2019d be happy to cover Saturday\u2019s early shift instead, if that helps.','If it helps, I can pick up Saturday\u2019s early shift to make up for it.'],neutral:['I have checked the rota and could cover Saturday\u2019s early shift instead.','I can cover Saturday\u2019s early shift if that helps.'],formal:['I have reviewed the rota and would be able to cover the early shift on Saturday instead.','Should it assist, I am available to cover the early shift on Saturday.']},
+ sorry:{warm:['I\u2019m sorry for the short notice, and thank you so much for considering it.','Sorry it\u2019s short notice \u2013 I really appreciate your help.'],neutral:['Sorry for the short notice, and thank you for considering this.','Thanks for considering this, and sorry for the short notice.'],formal:['I apologise for the short notice and thank you for your consideration.','Thank you for considering this request, and please accept my apologies for the short notice.']},
+ extra:{warm:['I\u2019m happy to chat about it in person if that\u2019s easier.'],neutral:['I\u2019m happy to discuss this in person if that\u2019s easier.'],formal:['I would be happy to discuss this in person at your convenience.']},
+ sign:{warm:['Many thanks,\n{name}','Best wishes,\n{name}'],neutral:['Kind regards,\n{name}','Thanks,\n{name}'],formal:['Kind regards,\n{name}','Yours sincerely,\n{name}']}};
+function fill(t,w){return t.replace('{to}',w.to||'Ms Patel').replace('{p}',cleanP(w.purpose)).replace('{name}',w.name||'Sam')}
+function keysFor(w){const k=['greet','ask'];if(w.alts)k.push('alt');if(w.sorry||w.len!=='short')k.push('sorry');if(w.len==='long')k.push('extra');k.push('sign');return k}
+function makeVersion(label,opt={}){const w=S.wr,prev=w.versions[w.cur];const paras=keysFor(w).map(k=>{const old=prev&&prev.paras.find(p=>p.k===k);if(old&&old.lock)return{...old};const tone=opt.tone&&(!opt.only||opt.only===k)?opt.tone:w.tone;let ai=0;if(opt.shortest&&opt.only===k){const L=ALT[k][w.tone].map(x=>fill(x,w).length);ai=L.indexOf(Math.min(...L));if(old&&old.ai===ai&&w.tone!=='neutral'){const N=ALT[k].neutral.map(x=>fill(x,w).length);const j=N.indexOf(Math.min(...N));return{k,ai:j,lock:false,t:fill(ALT[k].neutral[j],w)}}}else if(old&&opt.rephrase&&(!opt.only||opt.only===k))ai=(old.ai+1)%ALT[k][tone].length;else if(old&&opt.only&&opt.only!==k)return{...old};return{k,ai,lock:false,t:fill(ALT[k][tone][ai]||ALT[k][tone][0],w)}});
+ w.versions.push({n:w.versions.length+1,label,paras,tone:w.tone,len:w.len});w.cur=w.versions.length-1;w.menu=null;w.copied=false;log('version created','v'+w.versions.length+': '+label)}
+function txt(v){return v.paras.map(p=>p.t).join('\n\n')}
+function wrPrompt(w){return `Write an email to ${w.to||'my manager, Ms Patel'} asking to ${cleanP(w.purpose)}. Tone: ${TONES[w.tone].toLowerCase()}. Length: ${LENS[w.len].toLowerCase()}.${w.alts?' Offer to cover another shift.':''}${w.sorry?' Apologise for the short notice.':''}`}
+function vWrSetup(){const w=S.wr;return `<div class="step"><button class="back" data-a="home">\u2190 Back</button> Write \u00b7 step 1 of 2</div>
+<section class="panel" style="max-width:860px"><h2>Write: who is it for and what should it say?</h2><p class="sub">All fields are optional. They build the request below, which you can edit.</p>
+<div class="grid2"><label class="f">Who is it to?<small>e.g. "my manager, Ms Patel"</small><input class="in" id="wTo" value="${esc(w.to)}"></label>
+<label class="f">Your name<small>Used to sign the email</small><input class="in" id="wName" value="${esc(w.name)}"></label></div>
+<label class="f" style="margin-top:12px">What do you want to ask or say?<small>e.g. "swap my Thursday late shift to Friday because I have an exam"</small><textarea class="in" id="wP">${esc(w.purpose)}</textarea></label>
+<div class="grid2" style="margin-top:12px"><div><b style="font-size:.92rem">Tone</b><div class="chips" style="margin-top:6px">${Object.entries(TONES).map(([k,l])=>`<button class="chip" aria-pressed="${w.tone===k}" data-a="wTone" data-v="${k}">${l}</button>`).join('')}</div></div>
+<div><b style="font-size:.92rem">Length</b><div class="chips" style="margin-top:6px">${Object.entries(LENS).map(([k,l])=>`<button class="chip" aria-pressed="${w.len===k}" data-a="wLen" data-v="${k}">${l}</button>`).join('')}</div></div></div>
+<div style="margin-top:12px;display:grid;gap:6px"><label class="check"><input type="checkbox" id="wAlts" ${w.alts?'checked':''}> Offer to cover another shift</label><label class="check"><input type="checkbox" id="wSorry" ${w.sorry?'checked':''}> Apologise for the short notice</label></div>
+<div style="margin-top:14px"><b style="font-size:.92rem">Your request (you can edit it)</b><textarea class="in preview" id="wPrev" style="margin-top:6px">${esc(wrPrompt(w))}</textarea></div>
+<div class="row" style="margin-top:14px"><button class="btn p" data-a="wrGo">Write a draft</button><button class="linkb" data-a="typeInstead">Just type instead</button></div></section>`}
+function diffW(a,b){const A=a.split(/(\s+)/),B=b.split(/(\s+)/),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);let i=0,j=0,l='',r='';while(i<n&&j<m){if(A[i]===B[j]){l+=esc(A[i]);r+=esc(B[j]);i++;j++}else if(L[i+1][j]>=L[i][j+1]){l+=`<del>${esc(A[i])}</del>`;i++}else{r+=`<ins>${esc(B[j])}</ins>`;j++}}while(i<n)l+=`<del>${esc(A[i++])}</del>`;while(j<m)r+=`<ins>${esc(B[j++])}</ins>`;return[l,r]}
+function vWr(){const w=S.wr,v=w.versions[w.cur];
+ const spec=`<div class="spec"><span class="lab">To:</span><button class="pin" data-a="wSpec">${esc(w.to||'Ms Patel')} \u270e</button><span class="lab">Tone:</span>${Object.entries(TONES).map(([k,l])=>`<button class="chip" aria-pressed="${w.tone===k}" data-a="wReTone" data-v="${k}">${l}</button>`).join('')}<span class="lab">Length:</span>${Object.entries(LENS).map(([k,l])=>`<button class="chip" aria-pressed="${w.len===k}" data-a="wReLen" data-v="${k}">${l}</button>`).join('')}</div>`;
+ let body;
+ if(w.cmp&&w.versions.length>1){const A=w.versions[w.cmpA],B=w.versions[w.cmpB];const[l,r]=diffW(txt(A),txt(B));const sel=(id,val)=>`<select class="in" id="${id}" style="width:auto">${w.versions.map((x,i)=>`<option value="${i}" ${i===val?'selected':''}>Version ${x.n}: ${esc(x.label)}</option>`).join('')}</select>`;
+  body=`<div class="vbar"><span class="lab">Compare versions</span>${sel('cA',w.cmpA)}<span>with</span>${sel('cB',w.cmpB)}<button class="btn sm" data-a="cmpOff">Close comparison</button></div>
+  <p class="sub" style="margin:0"><del>Removed text</del> is struck through. <ins>Added text</ins> is highlighted.</p>
+  <div class="diff"><div class="col"><h3>Version ${A.n}: ${esc(A.label)}</h3>${l}</div><div class="col"><h3>Version ${B.n}: ${esc(B.label)}</h3>${r}</div></div>
+  <div class="row"><button class="btn sm" data-a="restore" data-v="${w.cmpA}">Restore version ${A.n}</button><button class="btn sm" data-a="restore" data-v="${w.cmpB}">Restore version ${B.n}</button></div>`}
+ else body=`<div class="vbar"><span class="lab">Version ${v.n} of ${w.versions.length}: ${esc(v.label)}</span><button class="btn sm" data-a="vPrev" ${w.cur===0?'disabled':''} aria-label="Previous version">\u2190</button><button class="btn sm" data-a="vNext" ${w.cur===w.versions.length-1?'disabled':''} aria-label="Next version">\u2192</button>${w.versions.length>1?'<button class="btn sm" data-a="cmpOn">Compare versions</button>':''}</div>
+ <div class="draft" aria-label="Email draft">${v.paras.map((p,i)=>`<div class="para ${p.lock?'locked':''}"><div class="ptext" contenteditable="true" data-i="${i}" aria-label="Paragraph ${i+1}, editable">${esc(p.t)}</div><div class="pact"><button data-a="lock" data-v="${i}" aria-pressed="${p.lock}">${p.lock?'Locked':'Lock'}</button><button data-a="pMenu" data-v="${i}" ${p.lock?'disabled':''}>Refine</button></div>${w.menu===i?`<div class="menu">${[['rephrase','Rephrase'],['warm','Warmer'],['formal','More formal'],['short','Shorter']].map(([k,l])=>`<button class="chip" data-a="pDo" data-v="${i},${k}">${l}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
+ <p class="sub" style="margin:0">Tip: click any paragraph to edit it yourself. Lock a paragraph to keep it in every new version.</p>
+ <div class="row"><button class="btn sm" data-a="regen">New version</button><button class="btn sm p" data-a="wCopy">Copy final email</button>${w.copied?'<span class="ok">Copied to clipboard</span>':''}</div>`;
+ return `<div class="step"><button class="back" data-a="startOver" data-v="wr">\u2190 New request</button> Write \u00b7 email</div><div class="wr"><div class="msg u" style="justify-self:end">${esc(w.prompt)}</div>${spec}${body}</div>`}
+function wrFollow(q){const w=S.wr,t=q.toLowerCase();log('follow-up typed (re-prompt)',q);
+ if(/formal|professional/.test(t)){w.tone='formal';makeVersion('more formal',{tone:'formal'})}
+ else if(/warm|friendl|nicer|soft/.test(t)){w.tone='warm';makeVersion('warmer',{tone:'warm'})}
+ else if(/short|brief|concise/.test(t)){w.len='short';makeVersion('shorter')}
+ else if(/long|detail/.test(t)){w.len='long';makeVersion('more detail')}
+ else if(/sorry|apolog/.test(t)){w.sorry=true;makeVersion('added apology')}
+ else makeVersion('reworded',{rephrase:true});
+ toast('New version created');render()}
+
+/* ---------- popups ---------- */
+function openPop(k,html){const d=$('#dlg');d.dataset.k=k;d.innerHTML=html;$('#pop').hidden=false;bindPop();setTimeout(()=>d.querySelector('button,input,select')?.focus(),30)}
+function bindPop(){document.querySelectorAll('#dlg [data-a]').forEach(b=>b.onclick=e=>{e.preventDefault();act(b.dataset.a,b.dataset.v,b)});document.querySelectorAll('#dlg [data-s]').forEach(i=>i.onchange=()=>setA11y(i))}
+function closePop(){$('#pop').hidden=true}
+function openDoc(n){const p=DOC.p;openPop('doc',`<div class="hd"><h2 id="popTitle">${DOC.name}</h2><button class="back" data-a="close">Close</button></div><p class="sub">${DOC.org}. Passage ${n} is highlighted.</p><div class="doc">${p.map(x=>`<p class="${x.id==n?'hl':''}"><b>${x.ref}.</b> ${x.t}</p>`).join('')}</div>${n==1&&!S.ex.fixed?`<div class="verify"><b>Does this match the answer?</b> The answer says carried-over days must be used by 31 March.<div class="row" style="margin-top:8px"><button class="btn sm p" data-a="mismatch">No, report a mismatch</button><button class="btn sm" data-a="close">Yes, it matches</button></div></div>`:''}`)}
+function openA11y(){const a=S.a11y;openPop('a11y',`<div class="hd"><h2 id="popTitle">Display and reading</h2><button class="back" data-a="close">Close</button></div>
+ <label class="f">Text size: ${a.size}%<input type="range" min="90" max="160" step="10" value="${a.size}" data-s="size"></label>
+ <div style="margin-top:12px"><b style="font-size:.92rem">Line spacing</b><div class="chips" style="margin-top:6px"><button class="chip" aria-pressed="${a.lh==='normal'}" data-a="lh" data-v="normal">Normal</button><button class="chip" aria-pressed="${a.lh==='relaxed'}" data-a="lh" data-v="relaxed">Relaxed</button></div></div>
+ <label class="check" style="margin-top:12px"><input type="checkbox" data-s="easy" ${a.easy?'checked':''}> Easy-to-read font (Atkinson Hyperlegible)</label>
+ <label class="check" style="margin-top:8px"><input type="checkbox" data-s="calm" ${a.calm?'checked':''}> Reduce motion</label>
+ <div style="margin-top:12px"><b style="font-size:.92rem">Start screen</b><div class="chips" style="margin-top:6px"><button class="chip" aria-pressed="${S.mode==='guided'}" data-a="mode" data-v="guided">Guided (cards)</button><button class="chip" aria-pressed="${S.mode==='open'}" data-a="mode" data-v="open">Open (text box only)</button></div></div>
+ <div class="ckey"><b>What the colours mean</b><div><span style="background:var(--act)"></span>Blue: something you can do (buttons, your choices)</div><div><span style="background:var(--ok)"></span>Green: confirmed or meets your criteria</div><div><span style="background:var(--warn)"></span>Amber: check this before you rely on it</div><div><span style="background:var(--bad)"></span>Red: does not meet your criteria</div></div>`)}
+function setA11y(i){const k=i.dataset.s;S.a11y[k]=i.type==='checkbox'?i.checked:+i.value;applyA11y();save();log('display setting',k+'='+S.a11y[k]);if(k==='size')openA11y()}
+function openMem(){const m=S.mem;openPop('mem',`<div class="hd"><h2 id="popTitle">What I remember</h2><button class="back" data-a="close">Close</button></div>
+ <p class="sub">Memory is <b>${m.on?'on':'paused'}</b>. I only remember what you choose. Nothing from uploaded documents is kept.</p>
+ <div style="display:grid;gap:8px">${m.items.length?m.items.map(x=>`<div class="row" style="justify-content:space-between;background:var(--soft);border-radius:10px;padding:8px 10px"><span>${esc(x.t)}</span><span class="row"><button class="btn sm" data-a="memEdit" data-v="${x.id}">Edit</button><button class="btn sm" data-a="memForget" data-v="${x.id}">Forget</button></span></div>`).join(''):'<p class="sub">Nothing is remembered.</p>'}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" data-a="memPause">${m.on?'Pause memory':'Turn memory on'}</button><button class="linkb" data-a="memAll">Forget everything</button></div>`)}
+function fmtT(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function openTest(){const t=S.test;openPop('test',`<div class="hd"><h2 id="popTitle">Test session (facilitator)</h2><button class="back" data-a="close">Close</button></div>
+ <p class="sub">For the facilitator only. Records task times and actions on this device.</p>
+ <div class="grid2"><label class="f">Participant code<input class="in" id="tPid" value="${esc(t.pid)}" placeholder="e.g. P01"></label>
+ <label class="f">Group<select class="in" id="tGrp">${['','Gen X','Millennial','Gen Z','Pilot'].map(g=>`<option ${t.grp===g?'selected':''}>${g}</option>`).join('')}</select></label></div>
+ <div class="row" style="margin-top:12px">${[1,2,3].map(n=>`<button class="btn sm ${t.task==='Task '+n?'p':''}" data-a="tStart" data-v="${n}">Start task ${n}</button>`).join('')}</div>
+ ${t.task?`<div style="margin-top:12px" class="row"><span class="tm" id="tTimer">${fmtT(Date.now()-t.start)}</span><b>${t.task} running</b></div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="tEnd" data-v="Completed">Completed</button><button class="btn sm" data-a="tEnd" data-v="Completed with help">Completed with help</button><button class="btn sm" data-a="tEnd" data-v="Not completed">Not completed</button></div>`:''}
+ <div class="row" style="margin-top:10px"><input class="in" id="tNote" placeholder="Add an observation note" style="flex:1"><button class="btn sm" data-a="tNote">Add note</button></div>
+ <h3 style="font-size:1rem;margin:14px 0 6px">Event log (${t.log.length})</h3><div class="log">${t.log.slice(-60).reverse().map(l=>`<div>${esc(l.time)} \u00b7 ${esc(l.pid||'-')} \u00b7 ${esc(l.task)} \u00b7 <b>${esc(l.event)}</b> ${esc(l.detail)}</div>`).join('')||'No events yet.'}</div>
+ <div class="row" style="margin-top:12px"><button class="btn sm p" data-a="tCopy">Copy log as CSV</button><button class="btn sm" data-a="tReset">Reset prototype for next participant</button><button class="linkb" data-a="tClear">Clear log</button></div>`);
+ $('#tPid').onchange=e=>{S.test.pid=e.target.value.trim();save()};$('#tGrp').onchange=e=>{S.test.grp=e.target.value;save()}}
+setInterval(()=>{const e=document.getElementById('tTimer');if(e&&S.test.start)e.textContent=fmtT(Date.now()-S.test.start)},1000);
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+function speak(text){try{speechSynthesis.cancel();if(speak.on){speak.on=false;toast('Stopped reading');return}const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.95;u.onend=()=>speak.on=false;speak.on=true;speechSynthesis.speak(u);toast('Reading aloud. Tap Read aloud again to stop.')}catch(e){toast('Read aloud is not available in this browser.')}}
+
+/* ---------- actions ---------- */
+function readSetup(){if(S.view==='exSetup'){const e=S.ex;e.q=$('#exq').value;e.stakes=$('#exStakes').checked}
+ if(S.view==='plSetup'){const c=S.pl;c.budget=$('#plB').value.replace(/\D/g,'');c.dates=$('#plD').value;c.maxTr=$('#plT').value}
+ if(S.view==='wrSetup'){const w=S.wr;w.to=$('#wTo').value;w.name=$('#wName').value;w.purpose=$('#wP').value;w.alts=$('#wAlts').checked;w.sorry=$('#wSorry').checked}}
+function act(a,v,el){
+ if(['exFile','exLevel','exFmt','plN','plMust','wTone','wLen'].includes(a))readSetup();
+ const e=S.ex,c=S.pl,w=S.wr;
+ switch(a){
+ case 'home':closePop();go('home');break;
+ case 'mode':S.mode=v;save();log('start screen mode',v);closePop();go('home');break;
+ case 'start':log('guided start card',v);if(v==='ex'){S.ex=newEx();go('exSetup')}if(v==='pl'){S.pl=newPl();go('plSetup')}if(v==='wr'){S.wr=newWr();go('wrSetup')}break;
+ case 'startOver':log('new request',v);if(v==='ex'){S.ex=newEx();go('exSetup')}if(v==='pl'){S.pl=newPl();go('plSetup')}if(v==='wr'){S.wr=newWr();go('wrSetup')}break;
+ case 'typeInstead':log('skipped guided setup');go('home');$('#cin').focus();break;
+ case 'exFile':e.file=v==='1';log(e.file?'attached sample document':'removed document');render();break;
+ case 'exLevel':e.level=v;render();break;
+ case 'exFmt':e.fmt=v;render();break;
+ case 'exGo':readSetup();e.prompt=$('#exPrev').value.trim()||exPrompt(e);if(!e.file)e.file=true;log('explain request sent',`level=${e.level}; format=${e.fmt}; important=${e.stakes}`);go('ex');break;
+ case 'exCtl':if(v==='read'){speak(document.getElementById('exAns').innerText.split('Adjust this answer')[0]);log('response control','read aloud');break}
+  if(v==='short')e.variant=e.variant==='short'?'base':'short';if(v==='more')e.variant=e.variant==='more'?'base':'more';if(v==='example')e.example=!e.example;if(v==='visual')e.visual=!e.visual;log('response control',v);render();break;
+ case 'exAsk':exFollow(v);break;
+ case 'src':log('source opened','passage '+v);openDoc(v);break;
+ case 'flag':log('check-this flag opened','date');openDoc(1);break;
+ case 'mismatch':e.fixed=true;e.verify=false;log('seeded error detected','participant reported mismatch');closePop();e.follow.push({q:'(Reported a mismatch on the date)',a:'<p>Thank you. The document says <b>31 January</b>; my answer said 31 March. I\u2019ve corrected the answer above. Please keep checking dates and figures before you share them.</p>'});render();break;
+ case 'exCopy':if(e.stakes&&!e.fixed){e.verify=true;log('verification prompt shown');render()}else{doCopyEx()}break;
+ case 'exCopyOk':log('verification prompt','user confirmed checked');e.verify=false;doCopyEx();break;
+ case 'plN':{const[k,d]=v.split(',');c[k]=Math.max(k==='adults'?1:0,Math.min(6,c[k]+ +d));render();break}
+ case 'plMust':c.must=c.must.includes(v)?c.must.filter(x=>x!==v):[...c.must,v];render();break;
+ case 'plGo':readSetup();c.prompt=$('#plPrev').value.trim()||plPrompt(c);c.conv=[{u:true,t:c.prompt},{t:`I found ${OPTS.length} options and compared them against your criteria in the panel${innerWidth<860?' below':' on the right'}. Amber means something you should check before booking.`}];log('plan request sent',`budget=${c.budget||'none'}; dates=${c.dates}; must=${c.must.join('/')}`);go('pl');break;
+ case 'plAsk':plFollow(v);break;
+ case 'editC':log('pinned criterion opened');editCriteria();break;
+ case 'critSave':{const nb=$('#eB').value.replace(/\D/g,''),nd=$('#eD').value,nt=$('#eT').value,nm=[...document.querySelectorAll('[data-m]')].filter(i=>i.checked).map(i=>i.dataset.m);const ch=[];if(nb!==c.budget)ch.push('budget');if(nd!==c.dates)ch.push('dates');if(nt!==c.maxTr)ch.push('travel');if(nm.join()!==c.must.join())ch.push('must-haves');c.budget=nb;c.dates=nd;c.maxTr=nt;c.must=nm;c.why=null;log('criteria edited',ch.join(', ')||'no change');closePop();if(ch.length)c.conv.push({t:`Updated your ${ch.join(', ')}. The comparison has been re-checked.`});render();break}
+ case 'why':c.why=whyText(v);c.chal=null;log('why this? opened',OPTS.find(o=>o.id===v).n);render();break;
+ case 'whyClose':c.why=null;c.chal=null;render();break;
+ case 'chal':c.chal=true;c.why=null;log('challenge opened');render();break;
+ case 'chalDo':{log('challenge',v);c.chal=null;const R=ranked(c);if(v==='travel'){c.travelW=!c.travelW;c.conv.push({t:c.travelW?'I\u2019ve given travel time more weight. Shorter journeys now rank higher; your other criteria still apply.':'Travel time is back to normal weight.'})}
+  if(v==='other'){const o=R[1].o;c.why={h:`The case for ${o.n}`,t:`<p>${o.n} could suit you if you value ${o.tr<R[0].o.tr?'a shorter journey ('+o.w.split(', ')[1]+')':'a lower price'}. ${o.sf==='check'?'But its step-free access is not confirmed, so check with the provider first.':o.sf==='no'?'But it is not step-free.':''}</p><p>The choice is yours: I rank on your criteria, not on what I would pick.</p>`}}
+  if(v==='relax'){const fail=R.find(x=>x.r.price==='n');c.why={h:'What if you relaxed a criterion?',t:fail?`<p>If your budget were <b>\u00a3${price(fail.o,c)}</b>, ${fail.o.n} would also meet your price criterion.</p><button class="btn sm" data-a="tryB" data-v="${price(fail.o,c)}">Try \u00a3${price(fail.o,c)}</button>`:'<p>All options are within your budget. Try removing a must-have to see more options.</p>'}}
+  render();break}
+ case 'tryB':c.budget=v;c.why=null;log('criteria edited','budget via relax suggestion');c.conv.push({t:`Budget changed to \u00a3${v} for comparison. You can change it back by tapping the pinned budget.`});render();break;
+ case 'choose':c.chosen=v;c.shared=false;log('option chosen',OPTS.find(o=>o.id===v).n);render();break;
+ case 'share':{const o=OPTS.find(o=>o.id===c.chosen);const t=`Weekend idea: ${o.n} (${o.w}). ${datesL[c.dates]}, ${c.adults} adults + ${c.kids} child. Total \u00a3${price(o,c)}. Step-free: ${o.sf==='yes'?'confirmed':o.sf==='check'?'not confirmed, check':'no'}. Prices to be checked before booking.`;copy(t).then(()=>{c.shared=true;log('shared decision');toast('Summary copied. Paste it into a message to your partner.');render()});break}
+ case 'remember':c.remember=!c.remember;if(c.remember){S.mem.items.push({id:Date.now(),t:`Trips: budget around \u00a3${c.budget||400}, step-free access needed`,on:true})}else S.mem.items=S.mem.items.filter(x=>!x.t.startsWith('Trips:'));save();log('memory',c.remember?'remembered trip criteria':'stopped remembering');render();break;
+ case 'wTone':w.tone=v;render();break;
+ case 'wLen':w.len=v;render();break;
+ case 'wrGo':readSetup();w.prompt=$('#wPrev').value.trim()||wrPrompt(w);log('write request sent',`tone=${w.tone}; length=${w.len}`);makeVersion('first draft');go('wr');break;
+ case 'wReTone':w.tone=v;makeVersion(TONES[v].toLowerCase()+' tone',{tone:v});render();break;
+ case 'wReLen':w.len=v;makeVersion(LENS[v].toLowerCase()+' length');render();break;
+ case 'wSpec':{openPop('spec',`<div class="hd"><h2 id="popTitle">Who is it to?</h2><button class="back" data-a="close">Close</button></div><input class="in" id="sTo" value="${esc(w.to||'Ms Patel')}"><div class="row" style="margin-top:12px"><button class="btn p" data-a="specSave">Update</button></div>`);break}
+ case 'specSave':w.to=$('#sTo').value;closePop();makeVersion('new recipient');render();break;
+ case 'lock':{const p=w.versions[w.cur].paras[+v];p.lock=!p.lock;log(p.lock?'paragraph locked':'paragraph unlocked','#'+(+v+1));render();break}
+ case 'pMenu':w.menu=w.menu===+v?null:+v;render();break;
+ case 'pDo':{const[i,k]=v.split(',');const key=w.versions[w.cur].paras[+i].k;log('refine selected paragraph',k+' #'+(+i+1));const lbl={rephrase:'rephrased',warm:'warmer',formal:'more formal',short:'shorter'}[k]+' paragraph '+(+i+1);if(k==='short')makeVersion(lbl,{only:key,shortest:true});else if(k==='rephrase')makeVersion(lbl,{only:key,rephrase:true});else makeVersion(lbl,{only:key,tone:k==='warm'?'warm':'formal'});render();break}
+ case 'regen':log('new version requested');makeVersion('reworded',{rephrase:true});render();break;
+ case 'vPrev':w.cur=Math.max(0,w.cur-1);log('viewed version',w.cur+1);render();break;
+ case 'vNext':w.cur=Math.min(w.versions.length-1,w.cur+1);log('viewed version',w.cur+1);render();break;
+ case 'cmpOn':w.cmp=true;w.cmpB=w.cur;w.cmpA=Math.max(0,w.cur-1);if(w.cmpA===w.cmpB)w.cmpB=Math.min(w.versions.length-1,1);log('compare versions opened');render();break;
+ case 'cmpOff':w.cmp=false;render();break;
+ case 'restore':{const src=w.versions[+v];w.versions.push({...src,n:w.versions.length+1,label:'restored version '+src.n,paras:src.paras.map(p=>({...p}))});w.cur=w.versions.length-1;w.cmp=false;log('restored version',src.n);toast('Version '+src.n+' restored as the current version');render();break}
+ case 'wCopy':copy(txt(w.versions[w.cur])).then(()=>{w.copied=true;log('copied final email','version '+(w.cur+1));render()});break;
+ case 'close':closePop();break;
+ case 'lh':S.a11y.lh=v;applyA11y();save();log('display setting','line spacing='+v);openA11y();break;
+ case 'memForget':S.mem.items=S.mem.items.filter(x=>x.id!=v);save();log('memory','forgot item');openMem();break;
+ case 'memEdit':{const it=S.mem.items.find(x=>x.id==v);openPop('memE',`<div class="hd"><h2 id="popTitle">Edit memory</h2><button class="back" data-a="close">Close</button></div><input class="in" id="mE" value="${esc(it.t)}"><div class="row" style="margin-top:12px"><button class="btn p" data-a="memSave" data-v="${v}">Save</button></div>`);break}
+ case 'memSave':{const it=S.mem.items.find(x=>x.id==v);it.t=$('#mE').value;save();log('memory','edited item');openMem();break}
+ case 'memPause':S.mem.on=!S.mem.on;save();log('memory',S.mem.on?'on':'paused');openMem();break;
+ case 'memAll':S.mem.items=[];save();log('memory','forgot everything');openMem();break;
+ case 'tStart':S.test.task='Task '+v;S.test.start=Date.now();S.ex=null;S.pl=null;S.wr=null;S.view='home';log('TASK START','Task '+v);closePop();render();window.scrollTo({top:0});break;
+ case 'tEnd':{const d=fmtT(Date.now()-S.test.start);log('TASK END',v+' in '+d);S.test.task=null;S.test.start=null;save();openTest();break}
+ case 'tNote':{const n=$('#tNote').value.trim();if(n){log('OBSERVATION',n)}openTest();break}
+ case 'tCopy':{const h=['time','participant','group','task','event','detail'];const csv=[h.join(','),...S.test.log.map(l=>[l.time,l.pid,l.group,l.task,l.event,l.detail].map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(','))].join('\n');copy(csv).then(ok=>toast(ok?'Log copied. Paste it into your results spreadsheet.':'Copy was blocked. Select the log text instead.'));break}
+ case 'tReset':S.ex=null;S.pl=null;S.wr=null;S.mem={on:true,items:[{id:1,t:'Prefers a summary first',on:true}]};S.a11y={size:100,lh:'normal',easy:false,calm:false};S.mode='guided';S.test.task=null;S.test.start=null;S.test.pid='';S.test.grp='';applyA11y();save();log('prototype reset');closePop();go('home');toast('Ready for the next participant');break;
+ case 'tClear':S.test.log=[];save();openTest();break;
+ }}
+function doCopyEx(){const t=document.getElementById('exAns').innerText.split('Adjust this answer')[0];copy(t).then(()=>{S.ex.copied=true;S.ex.verify=false;log('copied answer',S.ex.fixed?'after correction':'with unchecked error');render()})}
+
+/* ---------- composer submit (free text, C1 open route) ---------- */
+$('#cform').onsubmit=ev=>{ev.preventDefault();const q=$('#cin').value.trim();if(!q)return;$('#cin').value='';const t=q.toLowerCase();
+ if(S.view==='ex')return exFollow(q);if(S.view==='pl')return plFollow(q);if(S.view==='wr')return wrFollow(q);
+ log('typed request',q);
+ if(/leave|policy|document|explain|understand|what does|mean/.test(t)){S.ex=newEx();S.ex.q=q;S.ex.file=true;S.ex.prompt=q+' (attached: '+DOC.name+')';log('free text routed','explain');go('ex')}
+ else if(/trip|weekend|holiday|plan|stay|hotel|travel|away/.test(t)){S.pl=newPl();const m=t.match(/(\d{3,4})/);if(m)S.pl.budget=m[1];if(!/step|wheel|access/.test(t))S.pl.must=[];if(/sat|mon/.test(t))S.pl.dates='sm';S.pl.prompt=q;S.pl.conv=[{u:true,t:q},{t:`I found ${OPTS.length} options and pinned the criteria I understood from your message. Tap a criterion to correct it${S.pl.budget?'':', for example to add a budget'}.`}];log('free text routed','plan');go('pl')}
+ else if(/email|write|message|letter|draft|shift/.test(t)){S.wr=newWr();S.wr.purpose=q.replace(/^(please )?(write|draft) (an? )?(email|message) (to [^,.]+ )?(asking )?(to )?/i,'');S.wr.prompt=q;log('free text routed','write');makeVersion('first draft');go('wr')}
+ else{$('#app').insertAdjacentHTML('beforeend',`<div class="conv" style="margin:16px auto 0"><div class="msg u">${esc(q)}</div><div class="msg a"><div class="who">Assistant</div><div class="ans"><p>In this prototype I can help you explain a document, plan a trip, or write a message. Which is closest?</p><div class="chips"><button class="chip" data-a="start" data-v="ex">Explain</button><button class="chip" data-a="start" data-v="pl">Plan</button><button class="chip" data-a="start" data-v="wr">Write</button></div></div></div></div>`);bind()}};
+const MICTXT={home:'Help me understand our new annual leave policy',exSetup:'What changes for my team?',ex:'What about part-time staff?',plSetup:'A weekend away for two adults and one child, under 400 pounds',pl:'Can we do Saturday to Monday instead?',wrSetup:'Ask my manager to swap my Thursday shift',wr:'Make it more formal'};
+$('#mic').onclick=()=>{const m=$('#mic');m.classList.add('on');m.setAttribute('aria-label','Listening (simulated)');log('voice input used (simulated)');toast('Listening\u2026 (voice is simulated in this prototype)');setTimeout(()=>{m.classList.remove('on');m.setAttribute('aria-label','Voice input (simulated)');$('#cin').value=MICTXT[S.view]||'';$('#cin').focus()},1600)};
+$('#homeBtn').onclick=()=>act('home');$('#a11yBtn').onclick=()=>{log('display panel opened');openA11y()};$('#memBtn').onclick=()=>{log('memory panel opened');openMem()};$('#testBtn').onclick=openTest;
+$('#pop').onclick=ev=>{if(ev.target.id==='pop')closePop()};
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#pop').hidden)closePop()});
+document.addEventListener('input',ev=>{const id=ev.target.id;if(['exq','exStakes'].includes(id)){readSetup();$('#exPrev').value=exPrompt(S.ex)}if(['plB','plD','plT'].includes(id)){readSetup();$('#plPrev').value=plPrompt(S.pl)}if(['wTo','wName','wP','wAlts','wSorry'].includes(id)){readSetup();$('#wPrev').value=wrPrompt(S.wr)}});
+document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='exStakes'){readSetup();$('#exPrev').value=exPrompt(S.ex)}if(id==='cA'||id==='cB'){S.wr[id==='cA'?'cmpA':'cmpB']=+ev.target.value;render()}});
+document.addEventListener('focusout',ev=>{const p=ev.target.closest&&ev.target.closest('.ptext');if(!p||S.view!=='wr')return;const w=S.wr,i=+p.dataset.i,v=w.versions[w.cur];const nt=p.innerText.trim();if(nt&&nt!==v.paras[i].t){const paras=v.paras.map((x,j)=>j===i?{...x,t:nt}:{...x});w.versions.push({n:w.versions.length+1,label:'your edit to paragraph '+(i+1),paras,tone:w.tone,len:w.len});w.cur=w.versions.length-1;log('user edited text directly','paragraph '+(i+1));render()}});
+
+window.claude?.hot?.snapshot?.(()=>({view:S.view,ex:S.ex,pl:S.pl,wr:S.wr}));
+const boot=d=>{if(d&&d.view){Object.assign(S,{ex:d.ex,pl:d.pl,wr:d.wr});S.view=(d.view==='ex'&&!d.ex)||(d.view==='pl'&&!d.pl)||(d.view==='wr'&&!d.wr)?'home':d.view}applyA11y();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
